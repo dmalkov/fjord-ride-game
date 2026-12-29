@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Fjord Ride</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c22a1c'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='9' cy='19' r='5'/%3E%3Ccircle cx='23' cy='19' r='5'/%3E%3Cpath d='M9 19l5-7h7l2 7M14 12l3 7H9M17 19l4-7'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="A satisfying 3D bicycle game along a Norwegian fjord in a painted anime style. Every tap is a pedal stroke; slide a thumb to steer, coast the descents, and drag the time of day from sunrise to a night ride under the northern lights with the bike's lamps on, and drag the year through blossom, summer, golden birches and deep snow on fat tires. A relaxing arcade ride with no goals; also plays with a keyboard.">
+<style>
+@font-face{font-family:Josefin;font-weight:600;src:url(assets/josefin-600.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Josefin;font-weight:700;src:url(assets/josefin-700.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--red:#c22a1c;--deep:#0f3247;--snow:#fbfdfe}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9cde2;overscroll-behavior:none}
+body{font:600 17px/1.35 Josefin,"Trebuchet MS",sans-serif;color:var(--snow);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+.layer{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .7s}
+.layer>*{pointer-events:none}
+.layer button{pointer-events:auto}
+</style>
+</head>
+<body class="load">
+<canvas id="c" aria-label="Bicycle ride along a fjord"></canvas>
+<style>
+#title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;opacity:0}
+.title #title{opacity:1}
+body:not(.title) #title button{pointer-events:none}
+.plate{margin-top:3.5vh;background:var(--red);border-radius:14px;padding:16px 26px 11px;text-align:center;box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 5px var(--snow),0 10px 26px #0b2a3e55,inset 0 14px 22px #ffffff24;transform:rotate(-1.2deg)}
+.plate h1{margin:0;font:700 clamp(38px,11.5vw,58px)/1 Josefin,"Trebuchet MS",sans-serif;letter-spacing:.005em}
+.plate svg{width:64px;height:34px;display:block;margin:0 auto 4px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin-bottom:2.5vh}
+.how{background:#0f3247eb;border-radius:18px;padding:17px 24px 13px;font-size:20px;line-height:1.3;box-shadow:0 8px 22px #0b2a3e55}
+.how p{margin:0}.how dl{margin:0;display:none;grid-template-columns:auto auto auto auto;gap:12px 14px;align-items:center;text-align:left}
+.how dt{display:flex;gap:6px;justify-content:flex-end}.how dd{margin:0;padding-top:3px}.how dd:nth-of-type(odd){margin-right:16px}
+.how kbd{font:700 16px/1 Josefin,"Trebuchet MS",sans-serif;background:var(--snow);color:var(--deep);border-radius:7px;min-width:32px;height:32px;padding:3px 10px 0;display:grid;place-items:center;box-shadow:0 3px 0 #8fb3c6}
+.how kbd svg{width:14px;height:14px;margin-top:-3px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.how p{display:none}.how dl{display:grid}}
+@media(max-height:430px){.how br{display:none}.how p span{margin-left:1.1em}.how{padding:12px 22px 8px}.start{gap:10px;margin-bottom:0}.plate{margin-top:0}.plate h1{font-size:38px}.cta{padding:16px 34px 11px}}
+@media(max-width:480px){.how dl{grid-template-columns:auto auto}}
+.cta{background:var(--snow);color:var(--deep)!important;font-weight:700!important;font-size:21px!important;line-height:1!important;padding:20px 38px 15px;border-radius:999px;box-shadow:0 8px 22px #0b2a3e66;transition:transform .15s}
+.cta:active{transform:scale(.96)}
+.cr{background:#0f3247d9;border-radius:999px;font-size:15px;min-height:44px;padding:3px 18px 0;margin:-2px 0 -8px;text-decoration:underline;text-underline-offset:3px}
+#credits{color:var(--deep);background:var(--snow);border:0;border-radius:16px;padding:22px 22px 18px;width:min(92vw,460px);max-height:82vh;overflow:auto;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#credits::backdrop{background:#06263b99}#credits h2{margin:0 0 8px;font-size:22px}#credits p,#credits li{font-size:15px}#credits ul{margin:0 0 12px;padding-left:18px}#credits a{color:#0b5a86}
+#credits button{background:var(--deep);color:var(--snow);border-radius:999px;padding:13px 24px 10px}
+</style>
+<section id="title" class="layer">
+<div class="plate"><svg viewBox="0 0 64 34" fill="none" stroke="#fbfdfe" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="23" r="8.5"/><circle cx="48" cy="23" r="8.5"/><path d="M16 23l9-13h16l7 13M25 10l6 13h-15M31 23l10-13M41 10l-2-6h6M22 7h6"/></svg><h1>Fjord Ride</h1></div>
+<div class="start"><div class="how"><p>Tap to pedal<br><span>Slide a thumb to steer</span></p><dl><dt><kbd>Space</kbd></dt><dd>Tap to pedal</dd><dt><kbd aria-label="Left arrow"><svg viewBox="0 0 14 14"><path d="M12 7H2M6 3L2 7l4 4"/></svg></kbd><kbd aria-label="Right arrow"><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></kbd></dt><dd>Steer</dd><dt><kbd aria-label="Down arrow"><svg viewBox="0 0 14 14"><path d="M7 2v10M3 8l4 4 4-4"/></svg></kbd></dt><dd>Brake</dd><dt><kbd>B</kbd></dt><dd>Bell</dd></dl></div><button class="cta" id="go">Start riding</button><button class="cr" id="cr">Sound credits</button></div>
+</section>
+<style>
+#hud{opacity:0}
+.ride #hud{opacity:1}
+body:not(.ride) #hud button{pointer-events:none}
+#spd{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));text-shadow:0 1px 3px #06263bcc,0 0 18px #06263b99;display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+#kmh{font:700 56px/.8 Josefin,sans-serif;min-width:1.15em;text-align:right}#spd span{font-size:17px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:21%;white-space:nowrap;background:#0f3247eb;border-radius:999px;padding:13px 24px 9px;font-size:22px;opacity:0;transition:opacity .4s}#hint.on{opacity:1}
+#dial{--n:0;position:absolute;left:max(16px,env(safe-area-inset-left));right:calc(max(16px,env(safe-area-inset-right)) + 64px);max-width:380px;top:max(16px,env(safe-area-inset-top));height:52px;border-radius:26px;background:#0f3247b8;display:flex;align-items:center;gap:8px;padding:0 13px;pointer-events:auto}
+#dial svg{width:22px;height:22px;flex:none}
+#tod{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:52px;margin:0;background:none;cursor:pointer;touch-action:none}
+#tod::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3b39c,#a9d3ea 14%,#5fb0e0 32%,#7fb4d8 46%,#f2b25e 60%,#c0607a 70%,#2f3f7c 80%,#0b1c3c 92%);box-shadow:inset 0 0 0 1px #ffffff38}
+#tod::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3b39c,#a9d3ea 14%,#5fb0e0 32%,#7fb4d8 46%,#f2b25e 60%,#c0607a 70%,#2f3f7c 80%,#0b1c3c 92%);box-shadow:inset 0 0 0 1px #ffffff38}
+#tod::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:color-mix(in srgb,#dfe8f5 calc(var(--n)*100%),#ffd257);border:3px solid var(--snow);box-shadow:0 2px 8px #06263b88}
+#tod::-moz-range-thumb{width:25px;height:25px;border-radius:50%;background:color-mix(in srgb,#dfe8f5 calc(var(--n)*100%),#ffd257);border:3px solid var(--snow);box-shadow:0 2px 8px #06263b88}
+#tod:focus-visible{outline:3px solid var(--snow);outline-offset:-6px;border-radius:26px}
+body:not(.ride) #dial,body:not(.ride) #year{pointer-events:none}
+#year{position:absolute;left:max(16px,env(safe-area-inset-left));right:calc(max(16px,env(safe-area-inset-right)) + 64px);max-width:380px;top:calc(max(16px,env(safe-area-inset-top)) + 60px);height:52px;border-radius:26px;background:#0f3247b8;display:flex;align-items:center;gap:8px;padding:0 15px 0 13px;pointer-events:auto}
+#year .ic{position:relative;width:22px;height:22px;flex:none}#year .ic svg{position:absolute;inset:0;width:22px;height:22px;opacity:0;transform:scale(.4) rotate(-60deg);transition:opacity .5s,transform .6s}
+#year[data-s=Winter] .wi,#year[data-s=Spring] .sp,#year[data-s=Summer] .su,#year[data-s=Autumn] .au{opacity:1;transform:none}
+#sname{width:58px;text-align:right;font-size:16px;line-height:1;padding-top:3px}
+#yr{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:52px;margin:0;background:none;cursor:pointer;touch-action:none}
+#yr::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#fff,#dcecf8 9%,#a9cf8e 15%,#f4b9cf 22%,#8cc152 31%,#4f9a3c 44%,#7fa63a 55%,#eab034 65%,#d9682a 73%,#8d5a45 80%,#cfe0ee 88%,#fff 95%);box-shadow:inset 0 0 0 1px #ffffff38}
+#yr::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#fff,#dcecf8 9%,#a9cf8e 15%,#f4b9cf 22%,#8cc152 31%,#4f9a3c 44%,#7fa63a 55%,#eab034 65%,#d9682a 73%,#8d5a45 80%,#cfe0ee 88%,#fff 95%);box-shadow:inset 0 0 0 1px #ffffff38}
+#year{--t:#7cc04a}#year[data-s=Winter]{--t:#cfe6f7}#year[data-s=Spring]{--t:#f5b6cd}#year[data-s=Autumn]{--t:#f0a02c}
+#yr::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:var(--t);border:3px solid var(--snow);box-shadow:0 2px 8px #06263b88;transition:background .5s}
+#yr::-moz-range-thumb{width:25px;height:25px;border-radius:50%;background:var(--t);border:3px solid var(--snow);box-shadow:0 2px 8px #06263b88}
+#yr:focus-visible{outline:3px solid var(--snow);outline-offset:-6px;border-radius:26px}
+@media(max-height:460px) and (min-width:640px){#dial{right:auto;width:min(380px,calc(50vw - 56px))}#year{top:max(16px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + min(380px,calc(50vw - 56px)) + 10px);right:auto;width:min(380px,calc(50vw - 56px))}}
+.rnd{position:absolute;width:52px;height:52px;border-radius:50%;background:#0f3247b8;display:grid;place-items:center;padding:0}
+.rnd svg{width:26px;height:26px}
+#snd{right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top))}
+#snd.off .wv{display:none}#snd:not(.off) .mx{display:none}
+#bell{right:max(18px,env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));width:68px;height:68px}
+#bell svg{width:34px;height:34px}
+#bell.ring svg{animation:r .5s}@keyframes r{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}45%{transform:rotate(-15deg)}70%{transform:rotate(8deg)}}
+#toast{position:absolute;left:50%;top:max(19%,150px);transform:translate(-50%,-14px);opacity:0;transition:opacity .35s,transform .35s;text-align:center;text-shadow:0 1px 3px #06263bdd,0 0 18px #06263bb0;width:88%}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font:700 34px/1.1 Josefin,sans-serif}#toast span{font-size:19px}
+</style>
+<section id="hud" class="layer">
+<div id="spd"><b id="kmh">0</b><span>km/h</span></div>
+<div id="hint" role="status">Tap to pedal</div>
+<div id="dial"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="4" fill="currentColor"/><path d="M11 1.5v2M11 18.500v2M1.500 11h2M18.500 11h2M4.300 4.300l1.400 1.400M16.300 16.300l1.400 1.400M4.300 17.700l1.400-1.400M16.300 5.700l1.400-1.400"/></svg><input id="tod" type="range" min="0" max="1000" step="1" value="300" aria-label="Time of day" aria-valuetext="Midday"><svg viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M17.800 13.700A7.800 7.800 0 018.300 4.200a7.800 7.800 0 109.500 9.500z"/></svg></div>
+<div id="year" data-s="Summer"><span class="ic" aria-hidden="true"><svg class="wi" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 1.500v19M2.800 6.200l16.400 9.600M19.200 6.200L2.800 15.800M8.500 3.200L11 5.500l2.500-2.300M8.500 18.800L11 16.500l2.500 2.300"/></svg><svg class="sp" viewBox="0 0 22 22" fill="currentColor"><circle cx="11" cy="5" r="3.700"/><circle cx="16.700" cy="9.200" r="3.700"/><circle cx="14.500" cy="15.900" r="3.700"/><circle cx="7.500" cy="15.900" r="3.700"/><circle cx="5.300" cy="9.200" r="3.700"/><circle cx="11" cy="11" r="2.300" fill="#0f3247"/></svg><svg class="su" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18C3 9 8 3.500 18.500 3.500 19 13 13.500 18.500 6 16.500z" fill="currentColor"/><path d="M3 20.500L6 16.500"/></svg><svg class="au" viewBox="0 0 22 22" fill="currentColor"><path d="M11 1l2 4 3.200-1.300-.6 4.300 4.900.2-2.700 3.300 2 2.700-5.300 1L12 14.500V21h-2v-6.500l-2.500.7-5.300-1 2-2.700L1.500 8.200l4.900-.2-.6-4.300L9 5z"/></svg></span><input id="yr" type="range" min="0" max="1000" step="1" value="420" aria-label="Season" aria-valuetext="Summer"><span id="sname" aria-hidden="true">Summer</span></div>
+<button class="rnd" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v6h4l5 4V6L8 10z" fill="currentColor"/><path class="wv" d="M17 9.5a5 5 0 010 7M20 6.5a9 9 0 010 13"/><path class="mx" d="M17 10l6 6M23 10l-6 6"/></svg></button>
+<button class="rnd" id="bell" aria-label="Ring the bell"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 23a11 11 0 0122 0z" fill="currentColor"/><path d="M4 27h26M17 12V8"/><circle cx="17" cy="6.5" r="2"/></svg></button>
+<div id="toast" role="status"><b></b><span></span></div>
+</section>
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#a9cde2;color:var(--deep);text-align:center;transition:opacity .9s;pointer-events:none}
+body:not(.load) #load{opacity:0}
+#load b{font:700 34px/1 Josefin,sans-serif}#tire{position:relative;width:230px;height:172px;margin:0 auto -4px}#tire svg{position:absolute;left:0;top:0;width:230px;height:172px;fill:none;stroke-linecap:round;overflow:visible}#tire .gr{position:absolute;left:-10px;right:0;top:0;height:156px;overflow:hidden}#tire #rubber,#tire #rim{left:22px;top:43px;width:132px;height:132px}#tire #rubber{left:32px}#tire #skirt{left:38px;top:95px;width:120px;height:120px}#rubber,#rim,#skirt,#hose,#rod{will-change:transform}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
+<dialog id="credits" aria-labelledby="crh"><h2 id="crh">Sound credits</h2>
+<p>The wildlife and water are real recordings, trimmed and levelled for this game.</p>
+<ul>
+<li><a href="https://freesound.org/people/YleArkisto/sounds/265062/" target="_blank" rel="noopener">Redwing</a>, <a href="https://freesound.org/people/YleArkisto/sounds/250870/" target="_blank" rel="noopener">chaffinch</a>, <a href="https://freesound.org/people/YleArkisto/sounds/265243/" target="_blank" rel="noopener">great tit</a>, <a href="https://freesound.org/people/YleArkisto/sounds/265058/" target="_blank" rel="noopener">blackbird</a>, <a href="https://freesound.org/people/YleArkisto/sounds/350968/" target="_blank" rel="noopener">robin</a>, <a href="https://freesound.org/people/YleArkisto/sounds/267267/" target="_blank" rel="noopener">skylark</a>: Yle Archives, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+<li><a href="https://freesound.org/people/klankbeeld/sounds/615621/" target="_blank" rel="noopener">Oystercatcher</a>: klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+<li><a href="https://freesound.org/people/Benboncan/sounds/67884/" target="_blank" rel="noopener">Lake waves</a>: Benboncan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+<li><a href="https://freesound.org/people/Canardo55/sounds/538016/" target="_blank" rel="noopener">Herring gull</a>: Canardo55, CC0</li>
+<li><a href="https://freesound.org/people/Sacha.Julien/sounds/724967/" target="_blank" rel="noopener">Sheep bells</a>: Sacha.Julien, CC0</li>
+<li>Sheep, crickets, bumblebee, waterfalls and bicycle bell: <a href="https://www.npmjs.com/package/game-sound-effects" target="_blank" rel="noopener">game-sound-effects</a>, CC0</li>
+</ul><form method="dialog"><button>Close</button></form></dialog>
+<div id="load"><b>Fjord Ride</b><div id="tire" aria-hidden="true">
+<div class="gr"><svg id="skirt" viewBox="-60 -60 120 120"><path d="M-46 -26C-47 -10 -50 -5 -55 2H55C50 -5 47 -10 46 -26Z" fill="#0f3247"/></svg><svg id="rubber" viewBox="-66 -66 132 132"><circle r="62" fill="#0f3247"/></svg></div>
+<svg id="rim" viewBox="-66 -66 132 132"><circle r="42" fill="#a9cde2" stroke="#fbfdfe" stroke-width="5"/><path id="spokes" stroke="#fbfdfe" stroke-width="1.7"/><circle r="6" fill="#c22a1c"/><path d="M0 42V34" stroke="#0f3247" stroke-width="4"/></svg>
+<svg id="hose" viewBox="0 0 230 172"><path d="M184 143C160 149 158 119 132 131S94 130 88 143" stroke="#0f3247" stroke-width="4"/></svg>
+<svg id="rod" viewBox="0 0 230 172"><path d="M184 98V46" stroke="#fbfdfe" stroke-width="5"/><path d="M168 46H200" stroke="#0f3247" stroke-width="8"/></svg>
+<svg viewBox="0 0 230 172"><path d="M22 156.5H214" stroke="#0f324740" stroke-width="3"/><rect x="177" y="84" width="14" height="66" rx="4" fill="#c22a1c"/><path d="M168 153H200" stroke="#0f3247" stroke-width="7"/></svg>
+</div><span id="msg">Pumping up the tires</span></div>
+<script>
+// The loading wheel. air(goal,seconds) lets it fill towards goal (0 to 1) and returns a promise for when it gets there.
+// Every part only moves by transform, so the browser animates it apart from the page and it never waits for the loading work.
+(()=>{const $=i=>document.getElementById(i);
+{let d='';for(let i=0;i<12;i++){const a=i*Math.PI/6;d+=`M${(6*Math.cos(a+.9)).toFixed(1)} ${(6*Math.sin(a+.9)).toFixed(1)}L${(40*Math.cos(a)).toFixed(1)} ${(40*Math.sin(a)).toFixed(1)}`;}$('spokes').setAttribute('d',d);}
+// flat: thin, slack and spread on the road. full: round, with the rim lifted 16 px
+const up=p=>-16*p,parts={rubber:p=>`translateY(${up(p)}px) scale(${.806+.194*p})`,rim:p=>`translateY(${up(p)}px)`,skirt:p=>`scale(${1-.85*p})`,hose:p=>`translateY(${up(p)}px)`};
+let from=0,goal=0,runs=[];
+const now=()=>runs[0]?from+(goal-from)*(runs[0].effect.getComputedTiming().progress??1):0;
+window.air=(g,sec=1)=>{const p=now();g=Math.min(1,g);if(g>goal||!runs[0]){const old=runs;from=p;goal=g;runs=Object.keys(parts).map(k=>$(k).animate([{transform:parts[k](p)},{transform:parts[k](g)}],{duration:sec*1000,fill:'both',easing:g<1?'cubic-bezier(.3,.5,.5,1)':'ease-in-out'}));old.forEach(a=>a.cancel());if(g===1)pump&&setTimeout(()=>pump.pause(),sec*1000);}return runs[0].finished.catch(()=>{});};
+const pump=matchMedia('(prefers-reduced-motion:reduce)').matches?null:$('rod').animate([{transform:'none',easing:'cubic-bezier(.4,0,.3,1)'},{transform:'translateY(30px)',offset:.55,easing:'ease-in-out'},{transform:'none'}],{duration:760,iterations:Infinity});
+air(.2,5);})();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

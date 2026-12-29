@@ -1,0 +1,39 @@
+import * as THREE from 'three';import {U,mat,rng,clamp,lerp,sm} from './common.js';import {land} from './land.js';import {year} from './season.js';
+// Snowflakes, falling leaves and blossom, chimney smoke, and the line the tyres draw in the snow.
+export function buildWeather(scene,G){
+  const R=rng(23),V=THREE.Vector3;
+  // ---- anything that falls: a box of air that wraps around the camera, so it is always full and never pops
+  const fall=(n,B,vs,fs,seg=1)=>{const q=new THREE.PlaneGeometry(1,1,seg,1),g=new THREE.InstancedBufferGeometry();g.setIndex(q.index);g.setAttribute('position',q.attributes.position);const A=new Float32Array(n*4);for(let i=0;i<n*4;i++)A[i]=R();g.setAttribute('iA',new THREE.InstancedBufferAttribute(A,4));g.instanceCount=n;const am={value:0},cen={value:new V()};
+    const m=new THREE.Mesh(g,mat(`in vec4 iA;out vec2 vU;out vec3 vW,vC,vN;out float vA;uniform float uAm;uniform vec3 uCen;const vec3 B=vec3(${B.map(v=>v.toFixed(1)).join()});
+    vec3 wrapB(vec3 p){return p+floor((uCen-p)/B+.5)*B;}`+vs,'in vec2 vU;in vec3 vW,vC,vN;in float vA;'+fs,{transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uAm:am,uCen:cen}}));m.frustumCulled=false;m.renderOrder=19;m.visible=false;scene.add(m);return {m,am,cen,n};};
+  const flakes=fall(G.Q.sn,[46,26,46],/*glsl*/`
+    void main(){float r=iA.w;vec3 p=iA.xyz*B;p.y-=uTime*(.75+.55*r);p.x+=uTime*.22+sin(uTime*(.5+r)+r*40.)*.55;p.z+=uTime*.10+cos(uTime*(.43+r)+r*70.)*.55;p=wrapB(p);float d=length(p-uCam);float on=step(fract(r*13.7),uAm);
+     float s=(.016+.020*fract(r*7.3))*on;s=max(s,d*.00125*on);vec3 f=normalize(uCam-p),x=normalize(cross(vec3(0,1,0),f)),y=cross(f,x);vec3 w=p+(x*position.x+y*position.y)*s*2.;vU=position.xy*2.;vW=w;vC=vec3(1.);vN=f;
+     vA=smoothstep(1.2,3.,d)*smoothstep(23.,12.,d)*(.55+.45*fract(r*5.1));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    `void main(){float l=length(vU);float a=smoothstep(1.,.25,l)*vA;vec3 c=mix(uSkyCol*1.25+.12,uSunCol*.95,.55);o_=vec4(haze(c,vW),a);}`);
+  const leaves=fall(900,[44,15,44],/*glsl*/`uniform float uPetal;
+    void main(){float r=iA.w;vec3 p=iA.xyz*B;float fs=mix(.75,.42,uPetal)*(.7+.6*r);p.y-=uTime*fs;float ph=uTime*(1.1+1.3*r)+r*50.;p.x+=uTime*.30+sin(ph)*.45;p.z+=uTime*.14+cos(ph*.8)*.4;p=wrapB(p);float d=length(p-uCam);
+     float near=vn(p.xz*.07+iA.y);float on=step(fract(r*13.7),uAm*(.35+.9*near));float g=p.y-hAt(p.xz);on*=step(.03,g);
+     float s=mix(.055,.026,uPetal)*(.7+.6*fract(r*7.3))*on;float a=ph*1.3,b=ph*.9+r*9.;vec3 x=vec3(cos(a),sin(b)*.6,sin(a));x=normalize(x);vec3 y=normalize(cross(x,vec3(sin(b),.7,cos(b))));vec3 w=p+(x*position.x*1.25+y*position.y*.8)*s*2.;vU=position.xy*2.;vW=w;vN=normalize(cross(x,y));float t=fract(r*29.);
+     vC=mix(t<.55?vec3(.94,.70,.16):t<.82?vec3(.88,.45,.10):vec3(.70,.18,.10),t<.6?vec3(.97,.94,.92):vec3(.96,.72,.78),uPetal);vA=smoothstep(.8,2.,d)*smoothstep(22.,14.,d);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    `void main(){float l=length(vU*vec2(1.,1.+.35*vU.x));float a=smoothstep(1.,.86,l)*vA;if(a<.02)discard;float nl=abs(dot(vN,uSun));vec3 c=vC*mix(uShade*1.25+.05,uSunCol,.35+.6*nl);c*=1.-.22*smoothstep(.10,.0,abs(vU.y));o_=vec4(haze(c,vW),a);}`);leaves.m.material.uniforms.uPetal={value:0};
+  // ---- chimney smoke
+  const CH=G.village.chimneys,np=14;let smoke;{const q=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();g.setIndex(q.index);g.setAttribute('position',q.attributes.position);const A=[];CH.forEach((c,i)=>{for(let k=0;k<np;k++)A.push(c.x,c.y,c.z,(k+R()*.4)/np+i*7);});g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(A),4));g.instanceCount=A.length/4;
+    smoke=new THREE.Mesh(g,mat(`in vec4 iA;out vec2 vU;out vec3 vW;out float vA,vK;uniform float uAm;void main(){float id=floor(iA.w/7.),t=fract(iA.w-id*7.+uTime*.055);vec3 c=iA.xyz;float h=9.*pow(t,.8);c.y+=h;c.x+=1.9*t*t*(1.+.5*sin(id*3.+uTime*.1))+sin(t*7.+uTime*.35+id)*.22*t;c.z+=.8*t*t+cos(t*6.+uTime*.3+id*2.)*.18*t;float s=.34+2.1*t;vec3 f=normalize(uCam-c),x=normalize(cross(vec3(0,1,0),f)),y=cross(f,x);vec3 w=c+(x*position.x+y*position.y)*s*2.;vU=position.xy*2.;vW=w;vK=id+iA.w;vA=smoothstep(0.,.10,t)*pow(1.-t,1.5)*uAm;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+     `in vec2 vU;in vec3 vW;in float vA,vK;void main(){float l=length(vU);float n=vn(vU*1.8+vK*13.+vec2(0.,-uTime*.12))*.65+vn(vU*4.2+vK*5.)*.35;float a=smoothstep(1.,.1,l+(n-.5)*.7)*vA*.85;if(a<.004)discard;vec3 c=mix(uSkyCol*.95+.02,uSunCol*.80,.35+.35*sat(dot(normalize(vec3(vU,.6)),vec3(uSun.x,uSun.y,.3))));o_=vec4(haze(c,vW),a);}`,{transparent:true,depthWrite:false,uniforms:{uAm:{value:0}}}));smoke.frustumCulled=false;smoke.renderOrder=18;smoke.visible=false;scene.add(smoke);}
+  // ---- tyre line pressed into the snow: two ribbons, one per wheel, that follow the bike and fade behind it
+  const NT=420,tr=[0,1].map(()=>{const g=new THREE.BufferGeometry(),P=new Float32Array(NT*6),T=new Float32Array(NT*8),I=[];for(let i=0;i<NT-1;i++){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}const p=new THREE.BufferAttribute(P,3),t=new THREE.BufferAttribute(T,4);p.setUsage(THREE.DynamicDrawUsage);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',p);g.setAttribute('aT',t);g.setIndex(I);
+    const m=new THREE.Mesh(g,mat(`in vec4 aT;out vec3 vW;out vec4 vT;void main(){vT=aT;vW=position;vec3 w=position+normalize(uCam-position)*.012;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,/*glsl*/`in vec3 vW;in vec4 vT;void main(){float x=vT.x,ax=abs(x);float s=vT.y;float px=fwidth(s)*9.;float lug=smoothstep(.30,.42,abs(fract(s*9.+ax*.55)-.5))*smoothstep(.9,.7,ax)*smoothstep(1.,.35,px);float side=smoothstep(.62,.80,ax)*smoothstep(1.,.86,ax);
+      vec3 sd=normalize(vec3(uSun.x,0.,uSun.z));vec3 c=mix(vec3(.70,.80,.94),vec3(.56,.68,.87),lug*.85);c=mix(c,vec3(.90,.94,1.),side*.4);float hz=texture(uNearN,nuv(vW.xz)).z;float sh=horizonSh(hz)*mix(.44,1.,cloudSh(vW.xz))*mapSh(vW+vec3(0.,.03,0.),.0002);vec3 l=c*snowLit(smoothstep(-.03,.40,uSun.y)*sh,1.);
+      float a=smoothstep(1.,.90,ax)*vT.z*(.55+.35*lug+.3*side)*smoothstep(75.,25.,length(vW-uCam));o_=vec4(haze(l,vW),a);}`,{transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.frustumCulled=false;m.renderOrder=2;m.visible=false;scene.add(m);return {m,g,P,T,p,t,h:0,n:0,s:0,lx:1e9,lz:0,pts:[]};});
+  const wheelAt=[U.uWhA,U.uWhB];
+  const track=(k,on,W)=>{const o=tr[k],w=wheelAt[k].value,x=w.x,z=w.z,y=land.h(x,z);if(Math.hypot(x-o.lx,z-o.lz)>4){o.pts.length=0;o.lx=x;o.lz=z;}
+    const d=Math.hypot(x-o.lx,z-o.lz);if(d>.16||!o.pts.length){const dx=d?(x-o.lx)/d:0,dz=d?(z-o.lz)/d:1;o.s=(o.s+d)%1000;o.pts.unshift([x,y,z,-dz,dx,o.s,on]);if(o.pts.length>NT)o.pts.pop();o.lx=x;o.lz=z;}
+    const n=o.pts.length;for(let i=0;i<NT;i++){const q=o.pts[Math.min(i,n-1)],f=q[6]*Math.min(1,(NT-1-i)/60)*(i<n?1:0);for(let e=0;e<2;e++){const u=e?1:-1,j=i*2+e;const px=q[0]+q[3]*u*W,pz=q[2]+q[4]*u*W;o.P[j*3]=px;o.P[j*3+1]=q[1]+.004;o.P[j*3+2]=pz;o.T[j*4]=u;o.T[j*4+1]=q[5];o.T[j*4+2]=f*U.uSea.value.x;}}
+    o.p.needsUpdate=o.t.needsUpdate=true;o.m.visible=true;};
+  return {dens(k){flakes.k=k;},
+   update(dt,S){const c=G.cam.position,f=U.uFwd.value;const set=(o,a,k)=>{o.am.value=a;o.m.visible=a>.004;o.cen.value.set(c.x+f.x*o.r,c.y+(o===leaves?3:4),c.z+f.y*o.r);};flakes.r=15;leaves.r=13;
+     flakes.m.geometry.instanceCount=flakes.n*Math.max(.35,flakes.k??1)|0;set(flakes,year.flakes);const pet=year.petals>.001;leaves.m.material.uniforms.uPetal.value=pet?1:0;set(leaves,pet?year.petals*.8:year.leaves);
+     const cold=Math.max(year.winter,.55*year.gold);smoke.material.uniforms.uAm.value=cold;smoke.visible=cold>.02;
+     if(year.snow>.02)for(let k=0;k<2;k++)track(k,S.air?0:1,lerp(.019,.050,S.fat||0)*(S.off>1.9?1.25:1));else for(const o of tr){o.m.visible=false;o.pts.length=0;}}};
+}
