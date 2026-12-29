@@ -32,3 +32,9 @@ work, because browsers block JavaScript modules on `file://` pages.
 The rider can be rebuilt with `tools/rider/`. The scripts that originally
 generated the terrain and textures are lost; only their output in `assets/`
 remains.
+
+## License
+
+The code is under the [MIT license](LICENSE). The font, sounds, rider model,
+bundled libraries and artwork have their own terms: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
