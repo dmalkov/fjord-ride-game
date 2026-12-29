@@ -1,18 +1,45 @@
 # Fjord Ride
 
-An anime-style bike ride along a Norwegian fjord, built with three.js. It is a
-static site with no build step.
+A calm bike ride along a Norwegian fjord, painted like an anime film. It runs
+in your browser, with nothing to install.
 
-Live version: https://claude.ai/code/artifact/5417ed91-975a-4f00-9f40-ee2fd1cf4547
+[![A cyclist rides beside a fjord while summer turns to autumn, winter and spring](docs/ride.gif)](https://claude.ai/artifact/BPHWwTbssKs3bkpjrVJE7G)
 
-## Run it
+**[Play Fjord Ride](https://claude.ai/artifact/BPHWwTbssKs3bkpjrVJE7G)**
+
+There are no points, timers or goals. Tap to pedal, coast down the hills and
+look around.
+
+- **Change the season.** Slide through the whole year: blossom, high summer,
+  golden autumn and deep snow. When the snow comes, the rider pulls on a
+  sweater and the bike gets fat tires.
+- **Change the time of day.** Go from sunrise to a night ride with the lamps
+  on, under the northern lights.
+- **Listen.** Real recordings of Nordic birds, sheep bells and lake water,
+  with a quiet piano behind them.
+
+## Controls
+
+| | Keyboard | Touch |
+|---|---|---|
+| Pedal | Tap Space | Tap |
+| Steer | Left and right arrows | Slide a thumb |
+| Brake | Down arrow | Slide a thumb down |
+| Ring the bell | B | Bell button |
+
+## Work on the code
+
+You only need this to change the game. It is plain JavaScript with
+[three.js](https://threejs.org), and there is no build step.
+
+Browsers won't load the game straight from a file on disk, so open this folder
+with any local web server. If you have Node.js, this one works:
 
 ```sh
-python3 -m http.server 8000
+npx serve
 ```
 
-Then open http://localhost:8000. Opening `index.html` directly from disk won't
-work, because browsers block JavaScript modules on `file://` pages.
+Then open the address it prints.
 
 ## Layout
 
